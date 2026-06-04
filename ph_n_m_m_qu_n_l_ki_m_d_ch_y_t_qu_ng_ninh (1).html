@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phần mềm Quản lý Kiểm dịch Y tế - Quảng Ninh</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap');
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Style thanh cuộn hiện đại */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .transition-all-200 {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.8); }
+        }
+        .pulse-active {
+            animation: pulse-glow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased bg-[#f8fafc]">
+
+    <!-- 1. HEADER CHUẨN NGÀNH Y TẾ QUẢNG NINH -->
+    <header class="bg-[#0f172a] text-white py-5 px-6 shadow-md text-center relative border-b-4 border-[#0284c7]">
+        <div class="flex items-center justify-center gap-3 mb-2">
+            <svg class="w-10 h-10 text-[#38bdf8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+            </svg>
+            <div class="bg-red-600 text-white rounded-full p-1.5 flex items-center justify-center w-7 h-7 font-extrabold text-sm shadow-md animate-pulse">＋</div>
+        </div>
+        <h1 class="text-xl md:text-2xl font-bold text-[#38bdf8] tracking-wide uppercase">
+            SỞ Y TẾ QUẢNG NINH - TRUNG TÂM KIỂM DỊCH Y TẾ QUỐC TẾ
+        </h1>
+        <p class="text-sm md:text-base text-teal-400 italic mt-1.5 font-semibold">
+            “Quyết tâm ngăn chặn dịch bệnh truyền nhiễm lan truyền qua các cửa khẩu biên giới”
+        </p>
+
+        <!-- Trạng thái mạng / Click vào đây để cấu hình nhanh Cloud khi tải về máy -->
+        <div onclick="openCloudConfigModal()" class="absolute top-4 right-4 flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 text-xs shadow-sm cursor-pointer transition">
+            <span id="network-dot" class="w-2.5 h-2.5 bg-yellow-500 rounded-full animate-ping"></span>
+            <span id="account-status-text" class="text-yellow-400 font-bold">Đang kết nối cơ sở dữ liệu...</span>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 max-w-[1400px] w-full mx-auto p-4 md:p-6 space-y-6">
+
+        <!-- THẺ TÀI KHOẢN VÀ LỰA CHỌN MÁY BIÊN TRỰC -->
+        <section class="bg-gradient-to-r from-[#0284c7] to-[#0f766e] text-white rounded-2xl p-5 shadow-lg flex flex-wrap justify-between items-center gap-4 relative">
+            <div class="flex items-center gap-4">
+                <div class="bg-white/20 p-2.5 rounded-xl text-2xl shadow-inner">
+                    👤
+                </div>
+                <div>
+                    <h3 class="text-xs font-semibold text-sky-200 uppercase tracking-wider">Tài khoản kiểm dịch viên</h3>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="active-user-display" class="text-lg font-bold">KDV. Chưa thiết lập</span>
+                        <button onclick="switchUser()" class="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-1 rounded-md font-semibold tracking-wide transition-all-200">Đổi tài khoản</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <div class="flex items-center gap-2 bg-black/20 px-4 py-2 rounded-xl border border-white/10">
+                    <span class="text-sm font-bold text-sky-100">🖥️ Trạm Máy trực:</span>
+                    <select id="tram-may-select" onchange="onTramMayChange()" class="bg-slate-800 text-white border-0 font-bold focus:ring-0 text-sm cursor-pointer rounded-lg px-2 py-1 outline-none">
+                        <!-- Nạp động bằng JS -->
+                    </select>
+                </div>
+                <!-- NÚT QUẢN LÝ HỆ THỐNG -->
+                <button onclick="openAdminModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 border border-amber-400 px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-md transition-all-200 hover:-translate-y-0.5 active:translate-y-0">
+                    ⚙️ Quản lý Hệ thống
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. KHUNG THỐNG KÊ TỔNG THỂ -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white border-l-4 border-red-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all-200">
+                <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider">TỔNG PT VIỆT NAM (LIÊN KẾT)</h3>
+                <p id="stat-total-vn" class="text-3xl font-extrabold text-red-600 mt-2">0 XE</p>
+                <div class="text-xs text-slate-400 mt-1 font-semibold">Đồng bộ đám mây thời gian thực</div>
+            </div>
+            <div class="bg-white border-l-4 border-blue-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all-200">
+                <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider">TỔNG PT TRUNG QUỐC (LIÊN KẾT)</h3>
+                <p id="stat-total-tq" class="text-3xl font-extrabold text-blue-600 mt-2">0 XE</p>
+                <div class="text-xs text-slate-400 mt-1 font-semibold">Đồng bộ đám mây thời gian thực</div>
+            </div>
+            <div class="bg-white border-l-4 border-teal-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all-200">
+                <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider">TỔNG LƯU LƯỢNG (LIÊN KẾT)</h3>
+                <p id="stat-total-flow" class="text-3xl font-extrabold text-teal-600 mt-2">0 XE</p>
+                <div class="text-xs text-slate-400 mt-1 font-semibold">Hợp nhất tất cả các cổng thông quan</div>
+            </div>
+        </section>
+
+        <!-- KHUNG ĐIỀU KHIỂN TÁC NGHIỆP NHANH (MỞ CƠ SỞ DỮ LIỆU) -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4 hover:border-teal-300 transition-all-200">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl bg-teal-50 text-teal-600 p-2 rounded-xl">⚡</span>
+                <div>
+                    <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Trung tâm dữ liệu đồng bộ đám mây</h4>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">Bấm mở cơ sở dữ liệu dùng chung để tra cứu, hiệu chỉnh hoặc cập nhật trạng thái thông quan nhanh trên các máy</p>
+                </div>
+            </div>
+            <button id="btn-open-list" class="bg-[#0f766e] hover:bg-[#115e59] text-white font-bold py-3.5 px-8 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-base whitespace-nowrap active:scale-95 duration-100">
+                📁 MỞ CƠ SỞ DỮ LIỆU CHUNG
+            </button>
+        </section>
+
+        <!-- 3. KHUNG LÀM VIỆC CHÍNH -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- CỘT TRÁI (NHẬP LIỆU) -->
+            <section class="lg:col-span-7 space-y-6">
+                
+                <!-- THÔNG TIN PHIÊN LÀM VIỆC -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <h2 class="text-[#0f766e] text-base font-bold mb-4 border-b pb-2 flex items-center gap-2">
+                        📋 Thông tin giám sát phiên làm việc
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex flex-col space-y-1.5 relative">
+                            <label class="text-sm font-semibold text-slate-600">Ngày trực:</label>
+                            <div class="flex relative">
+                                <input type="text" id="input-date" readonly
+                                       class="flex-1 bg-slate-50 border border-slate-300 rounded-l-lg px-3 py-2 text-center font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                <button id="btn-calendar" class="bg-white border border-l-0 border-slate-300 rounded-r-lg px-3 hover:bg-slate-50 text-slate-500 transition">
+                                    📅
+                                </button>
+                            </div>
+                            
+                            <!-- Dropdown Lịch -->
+                            <div id="calendar-dropdown" class="hidden absolute top-full left-0 z-50 mt-1 w-[280px] bg-white border border-slate-300 rounded-lg shadow-xl p-3 select-none">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span id="cal-month-year" class="font-bold text-slate-800 text-sm">...</span>
+                                    <div class="flex space-x-1">
+                                        <button id="cal-prev" class="px-2 py-0.5 hover:bg-slate-100 rounded text-slate-500 font-bold">←</button>
+                                        <button id="cal-next" class="px-2 py-0.5 hover:bg-slate-100 rounded text-slate-500 font-bold">→</button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-1">
+                                    <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+                                </div>
+                                <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-center text-sm">
+                                </div>
+                                <div class="flex justify-between items-center mt-3 pt-2 border-t border-slate-100">
+                                    <button id="cal-clear" class="text-blue-600 hover:underline text-xs font-semibold">Xóa</button>
+                                    <button id="cal-today" class="text-blue-600 hover:underline text-xs font-semibold">Hôm nay</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col space-y-1.5">
+                            <label class="text-sm font-semibold text-slate-600">Cửa khẩu biên giới:</label>
+                            <select id="input-gate" class="bg-white border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium text-slate-700">
+                                <!-- Nạp động -->
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col space-y-1.5 md:col-span-2">
+                            <label class="text-sm font-semibold text-slate-600">Kiểm dịch viên đảm nhiệm:</label>
+                            <select id="input-inspector" class="bg-white border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium text-slate-700">
+                                <!-- Nạp động -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CẬP NHẬT PHƯƠNG TIỆN -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex justify-between items-center border-b pb-2 mb-4">
+                        <h2 class="text-[#0f766e] text-base font-bold flex items-center gap-2">
+                            🛡️ Cập nhật phương tiện
+                        </h2>
+                        <div class="flex bg-slate-100 p-1 rounded-lg">
+                            <button id="tab-batch" onclick="switchInputTab('batch')" class="text-xs font-bold px-3 py-1.5 rounded-md bg-white text-[#0f766e] shadow-sm transition">
+                                🚀 Nhập Hàng Loạt
+                            </button>
+                            <button id="tab-single" onclick="switchInputTab('single')" class="text-xs font-semibold px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-800 transition">
+                                👤 Nhập Đơn Lẻ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TAB 1: NHẬP HÀNG LOẠT -->
+                    <div id="container-tab-batch" class="space-y-4">
+                        <div class="flex flex-col space-y-1.5">
+                            <label class="text-xs font-bold text-slate-500 uppercase flex justify-between">
+                                <span>Nhập danh sách phương tiện (Mỗi xe một dòng)</span>
+                                <span class="text-[#0284c7] font-semibold">Tự động nhận dạng VN/TQ</span>
+                            </label>
+                            <textarea id="input-batch-textarea" rows="4" placeholder="Ví dụ dán:&#10;14C12345&#10;BEZ198" 
+                                      class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold tracking-wider text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400 bg-slate-50 font-mono"></textarea>
+                        </div>
+
+                        <div id="live-parse-preview" class="hidden bg-slate-50 border border-slate-200 rounded-lg p-3">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase mb-2">Xem trước kết quả phân tích:</div>
+                            <div id="live-parse-badge-container" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                            <div class="md:col-span-8 flex flex-col space-y-1.5">
+                                <label class="text-xs font-bold text-slate-500 uppercase">Trạng thái thông quan chung:</label>
+                                <select id="input-exit-status-batch" class="bg-white border border-slate-300 rounded-lg px-3 py-2.5 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 text-slate-700 cursor-pointer h-[46px]">
+                                    <option value="Được xuất cảnh">🟢 Được xuất cảnh</option>
+                                    <option value="Chưa được xuất cảnh">🟡 Chưa xuất cảnh</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-4">
+                                <button id="btn-submit-batch" class="w-full bg-[#0f766e] hover:bg-[#115e59] text-white font-bold h-[46px] rounded-lg shadow-md hover:shadow-lg transition-all-200 flex items-center justify-center gap-1.5 text-sm active:scale-95 duration-75">
+                                    ✓ NHẬP HÀNG LOẠT
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: NHẬP ĐƠN LẺ -->
+                    <div id="container-tab-single" class="space-y-4 hidden">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                            <div class="md:col-span-4 flex flex-col space-y-1.5">
+                                <label class="text-sm font-bold text-[#dc2626] uppercase">PT Việt Nam</label>
+                                <input type="text" id="input-plate-vn" placeholder="Vd: 14C12345" 
+                                       class="border border-slate-300 rounded-lg px-3 py-2.5 text-center text-lg font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-red-400 bg-slate-50">
+                            </div>
+                            <div class="md:col-span-4 flex flex-col space-y-1.5">
+                                <label class="text-sm font-bold text-[#2563eb] uppercase">PT Trung Quốc</label>
+                                <input type="text" id="input-plate-tq" placeholder="Vd: BEZ198" 
+                                       class="border border-slate-300 rounded-lg px-3 py-2.5 text-center text-lg font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-blue-400 bg-slate-50">
+                            </div>
+                            <div class="md:col-span-2 flex flex-col space-y-1.5">
+                                <label class="text-sm font-bold text-[#0f766e] uppercase">Trạng thái</label>
+                                <select id="input-exit-status-single" class="bg-white border border-slate-300 rounded-lg px-2 py-[11px] font-bold text-xs focus:outline-none focus:ring-2 focus:ring-teal-400 text-slate-700 cursor-pointer h-[48px]">
+                                    <option value="Được xuất cảnh">🟢 Được xuất cảnh</option>
+                                    <option value="Chưa được xuất cảnh">🟡 Chưa xuất cảnh</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <button id="btn-submit-single" class="w-full bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold h-[48px] rounded-lg shadow-md hover:shadow-lg transition-all-200 flex items-center justify-center gap-1 text-sm active:scale-95 duration-75">
+                                    ✓ NHẬP
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CỘT PHẢI (TRA CỨU VÀ LOGS) -->
+            <section class="lg:col-span-5 space-y-6">
+                <!-- HỆ THỐNG TRA CỨU -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-md overflow-hidden">
+                    <div class="bg-[#0f172a] text-white px-4 py-3 flex justify-between items-center">
+                        <span class="font-bold text-base flex items-center gap-2">🔍 Hệ Thống Tra Cứu Tự Động</span>
+                        <span class="text-[10px] bg-teal-800 text-teal-300 font-bold px-2 py-0.5 rounded">REALTIME</span>
+                    </div>
+                    <div class="p-4 space-y-4">
+                        <div class="flex flex-col space-y-1.5">
+                            <label class="text-xs font-bold text-slate-500 uppercase">NHẬP BIỂN SỐ ĐỂ TRUY CỨU NHANH</label>
+                            <div class="flex space-x-2">
+                                <input type="text" id="search-plate-input" placeholder="Nhập biển số xe cần tìm..."
+                                       class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-semibold uppercase focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                <button id="btn-search-trigger" class="bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold px-4 py-2 rounded-lg text-sm transition">
+                                    Tìm kiếm
+                                </button>
+                            </div>
+                        </div>
+                        <div id="search-result-container" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- PHẦN NHẬT KÝ -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center px-1">
+                        <h2 class="text-sm font-bold text-[#1e293b] uppercase tracking-wide">Danh sách lượt xe trong ngày</h2>
+                        <span id="badge-daily-count" class="text-xs font-bold text-[#0f766e] bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
+                            0 lượt xe
+                        </span>
+                    </div>
+                    <div id="recent-logs-feed" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 min-h-[220px] max-h-[300px] overflow-y-auto space-y-2.5">
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-500 text-center py-5 text-xs mt-10 border-t border-slate-800">
+        © 2026 Trung Tâm Kiểm Dịch Y Tế Quốc Tế Quảng Ninh - Cơ sở dữ liệu đám mây đồng bộ liên trạm v4.5
+    </footer>
+
+    <!-- POPUP 1: MODAL DANH SÁCH -->
+    <div id="modal-list" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-[1300px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Cơ Sở Dữ Liệu Đồng Bộ Cloud (Đám mây thời gian thực)</h3>
+                    <p class="text-xs text-slate-500 italic mt-0.5">Tải siêu tốc toàn mạng - Lọc dữ liệu thời gian thực giữa các máy.</p>
+                </div>
+                <button id="btn-close-modal-list" class="text-slate-400 hover:text-slate-600 font-bold text-2xl focus:outline-none">&times;</button>
+            </div>
+            
+            <div class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-4 items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm font-semibold text-slate-600">Bộ lọc nhanh:</span>
+                    <input type="text" id="modal-filter-input" placeholder="Gõ biển số cần tìm..." 
+                           class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm uppercase font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 w-64">
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-auto p-6 relative">
+                <table class="w-full border-collapse text-left text-sm text-slate-600">
+                    <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th class="px-4 py-3 border-b border-slate-200">MÁY TRỰC</th>
+                            <th class="px-4 py-3 border-b border-slate-200">NGÀY TRỰC</th>
+                            <th class="px-4 py-3 border-b border-slate-200">GIỜ GHI NHẬN</th>
+                            <th class="px-4 py-3 border-b border-slate-200">BIỂN SỐ VN</th>
+                            <th class="px-4 py-3 border-b border-slate-200">BIỂN SỐ TQ</th>
+                            <th class="px-4 py-3 border-b border-slate-200">CỬA KHẨU THÔNG QUAN</th>
+                            <th class="px-4 py-3 border-b border-slate-200">KIỂM DỊCH VIÊN</th>
+                            <th class="px-4 py-3 border-b border-slate-200">TRẠNG THÁI</th>
+                            <th class="px-4 py-3 border-b border-slate-200 text-center">SỬA</th>
+                            <th class="px-4 py-3 border-b border-slate-200 text-center">XÓA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-list-tbody" class="divide-y divide-slate-200 font-medium text-slate-700">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="bg-slate-100 border-t border-slate-200 px-6 py-4 flex justify-end">
+                <button id="btn-close-modal-list-bottom" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-6 py-2 rounded-lg text-sm transition shadow-sm">
+                    Đóng cửa sổ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP 2: MODAL CHỈNH SỬA -->
+    <div id="modal-edit" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-[450px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+                <h4 class="text-base font-bold text-slate-800">Cập nhật thông tin bản ghi</h4>
+                <button id="btn-close-modal-edit" class="text-slate-400 hover:text-slate-600 font-bold text-xl focus:outline-none">&times;</button>
+            </div>
+            <form id="form-edit" class="p-6 space-y-4">
+                <input type="hidden" id="edit-id">
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Ngày ghi nhận:</label>
+                    <input type="text" id="edit-date" class="border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-medium focus:ring-1 focus:ring-cyan-500">
+                </div>
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Thời gian:</label>
+                    <input type="text" id="edit-time" class="border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-medium focus:ring-1 focus:ring-cyan-500">
+                </div>
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Biển số VN:</label>
+                    <input type="text" id="edit-plate-vn" class="border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-bold uppercase focus:ring-1 focus:ring-cyan-500">
+                </div>
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Biển số TQ:</label>
+                    <input type="text" id="edit-plate-tq" class="border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-bold uppercase focus:ring-1 focus:ring-cyan-500">
+                </div>
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Cửa khẩu:</label>
+                    <select id="edit-gate" class="bg-white border border-slate-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 font-semibold text-slate-700"></select>
+                </div>
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Kiểm dịch viên trực ban:</label>
+                    <select id="edit-inspector" class="bg-white border border-slate-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 font-semibold text-slate-700"></select>
+                </div>
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Trạng thái xuất cảnh:</label>
+                    <select id="edit-note" class="bg-white border border-slate-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-cyan-500 font-semibold text-slate-700">
+                        <option value="Được xuất cảnh">Được xuất cảnh</option>
+                        <option value="Chưa được xuất cảnh">Chưa được xuất cảnh</option>
+                    </select>
+                </div>
+                <div class="pt-2">
+                    <button type="submit" class="w-full bg-[#0f766e] hover:bg-[#115e59] text-white font-bold py-2.5 rounded-lg transition shadow-sm">
+                        LƯU THAY ĐỔI
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ĐĂNG NHẬP / THIẾT LẬP TÀI KHOẢN -->
+    <div id="modal-account" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-[400px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="bg-[#0f766e] text-white p-5 text-center">
+                <div class="text-4xl mb-2">🏥</div>
+                <h4 class="text-lg font-bold">Thông tin Máy trực & KDV trực ban</h4>
+                <p class="text-xs text-teal-100 mt-1">Hệ thống ghi nhận danh tính để đồng bộ lịch sử tác nghiệp chính xác</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex flex-col space-y-1.5">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Trạm máy trực ban:</label>
+                    <select id="setup-machine" class="bg-white border border-slate-300 rounded-lg px-3 py-2.5 font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                        <option value="Máy trực Xuất Cảnh">Máy trực Xuất Cảnh</option>
+                        <option value="Máy Thủ Tục">Máy Thủ Tục</option>
+                    </select>
+                </div>
+                <div class="flex flex-col space-y-1.5">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Tên kiểm dịch viên trực:</label>
+                    <select id="select-account-user" class="bg-white border border-slate-300 rounded-lg px-3 py-2.5 font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                        <!-- Nạp động -->
+                    </select>
+                </div>
+                <button onclick="saveAccountSetup()" class="w-full bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-3 rounded-lg transition-all-200 shadow mt-2">
+                    Bắt đầu phiên làm việc
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP 3: CẤU HÌNH DATABASE ĐÁM MÂY CÁ NHÂN -->
+    <div id="modal-cloud-config" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-[500px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="bg-[#0f172a] text-white px-6 py-4 flex justify-between items-center border-b-4 border-emerald-500">
+                <h3 class="text-base font-bold flex items-center gap-2">🌐 Thiết Lập Máy Chủ Đám Mây Riêng</h3>
+                <button onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-white font-bold text-2xl focus:outline-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4 text-xs">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-[#065f46] space-y-1">
+                    <p class="font-bold">💡 Bạn vừa tải file về máy tính cá nhân?</p>
+                    <p>Hãy tạo một dự án miễn phí tại <a href="https://console.firebase.google.com" target="_blank" class="underline font-bold text-blue-600">Firebase Console</a>, sau đó sao chép tệp cấu hình của bạn dán vào khung bên dưới để đồng bộ hóa liên mạng.</p>
+                </div>
+                
+                <div class="flex flex-col space-y-1.5">
+                    <label class="font-bold text-slate-600 uppercase">Định danh Ứng Dụng (Application ID):</label>
+                    <input type="text" id="cloud-app-id" placeholder="Vd: kiemdich-quangninh" 
+                           class="border border-slate-300 rounded-lg px-3 py-2 text-slate-800 font-semibold focus:ring-1 focus:ring-teal-500">
+                </div>
+
+                <div class="flex flex-col space-y-1.5">
+                    <label class="font-bold text-slate-600 uppercase">Cấu hình Firebase SDK (Định dạng JSON):</label>
+                    <textarea id="cloud-firebase-json" rows="6" placeholder='{&#10;  "apiKey": "AIzaSy...",&#10;  "authDomain": "...",&#10;  "projectId": "...",&#10;  "storageBucket": "...",&#10;  "messagingSenderId": "...",&#10;  "appId": "..."&#10;}' 
+                              class="border border-slate-300 rounded-lg px-3 py-2 text-slate-700 font-mono focus:ring-1 focus:ring-teal-500 bg-slate-50"></textarea>
+                </div>
+
+                <div class="flex justify-between items-center gap-3 pt-2">
+                    <button onclick="clearCloudConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-lg text-xs transition">
+                        Khôi phục gốc
+                    </button>
+                    <button onclick="saveCloudConfig()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs transition shadow-md">
+                        Kết Nối & Đồng Bộ Đám Mây
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL QUẢN LÝ HỆ THỐNG (ADMIN PANEL) -->
+    <div id="modal-admin" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-[600px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="bg-amber-500 text-slate-900 border-b border-amber-600 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold flex items-center gap-2">⚙️ Quản lý Cấu hình & Hệ thống</h3>
+                <button onclick="closeAdminModal()" class="text-slate-800 hover:text-black font-bold text-2xl focus:outline-none">&times;</button>
+            </div>
+            
+            <div class="flex bg-slate-100 border-b">
+                <button id="tab-admin-config" onclick="switchAdminTab('config')" class="flex-1 py-3 text-sm font-bold text-amber-700 bg-white border-b-2 border-amber-500">Quản lý Danh mục</button>
+                <button id="tab-admin-data" onclick="switchAdminTab('data')" class="flex-1 py-3 text-sm font-semibold text-slate-500 hover:text-slate-700 bg-slate-100">Quản lý Dữ liệu</button>
+            </div>
+
+            <div class="p-6">
+                <!-- TAB CẤU HÌNH -->
+                <div id="admin-section-config" class="space-y-4">
+                    <div class="flex flex-col space-y-1.5">
+                        <label class="text-xs font-bold text-slate-500 uppercase">Danh sách Cửa khẩu (Mỗi cái 1 dòng):</label>
+                        <textarea id="admin-gates" rows="3" class="border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-amber-500"></textarea>
+                    </div>
+                    <div class="flex flex-col space-y-1.5">
+                        <label class="text-xs font-bold text-slate-500 uppercase">Danh sách Kiểm dịch viên (Mỗi người 1 dòng):</label>
+                        <textarea id="admin-inspectors" rows="4" class="border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-amber-500"></textarea>
+                    </div>
+                    <button onclick="saveAdminConfig()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-lg transition shadow mt-2">
+                        Lưu Thay Đổi Cấu Hình (Đồng bộ Cloud)
+                    </button>
+                </div>
+
+                <!-- TAB DỮ LIỆU -->
+                <div id="admin-section-data" class="space-y-4 hidden text-center py-6">
+                    <div class="text-5xl mb-4">⚠️</div>
+                    <h4 class="text-lg font-bold text-slate-800">Xóa trắng cơ sở dữ liệu CLOUD</h4>
+                    <p class="text-sm text-slate-500 px-4">Hành động này sẽ xóa vĩnh viễn toàn bộ dữ liệu phương tiện đã ghi nhận trên hệ thống Cloud Realtime. Vui lòng kiểm tra kỹ trước khi xóa.</p>
+                    <div class="pt-6">
+                        <button onclick="promptClearAllData()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-base mx-auto">
+                            🗑️ XÓA TOÀN BỘ DỮ LIỆU TRÊN ĐÁM MÂY
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRM DIALOG MODAL -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[200] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-xl w-full max-w-[400px] shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150">
+            <h4 id="confirm-title" class="text-lg font-bold text-slate-800 mb-2">⚠️ Xác nhận</h4>
+            <p id="confirm-msg" class="text-sm text-slate-600 mb-6">Bạn có chắc chắn không?</p>
+            <div class="flex justify-center space-x-3">
+                <button id="confirm-btn-cancel" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-lg text-sm transition-all-200">Hủy bỏ</button>
+                <button id="confirm-btn-ok" class="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2 rounded-lg text-sm transition-all-200 shadow-md">Chắc chắn</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC - TIÊU CHUẨN ĐỒNG BỘ FIRESTORE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Quản lý cơ chế Cấu hình Cloud Động (Cho phép người dùng tự cung cấp hoặc dùng mặc định của nền tảng)
+        const customAppId = localStorage.getItem("custom_cloud_app_id");
+        const customConfigStr = localStorage.getItem("custom_cloud_firebase_config");
+
+        const platformAppId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const platformFirebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : {
+                apiKey: "mock-api-key",
+                authDomain: "mock-auth-domain",
+                projectId: "mock-project-id",
+                storageBucket: "mock-storage-bucket",
+                messagingSenderId: "mock-sender-id",
+                appId: "mock-app-id"
+            };
+
+        // Ưu tiên cấu hình cá nhân nếu có, không thì fallback về cấu hình nền tảng
+        const appId = customAppId ? customAppId : platformAppId;
+        const firebaseConfig = customConfigStr ? JSON.parse(customConfigStr) : platformFirebaseConfig;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        window.appDB = []; 
+        window.appConfig = {
+            gates: ["Cửa khẩu Quốc tế Móng Cái", "Cửa khẩu Hoành Mô", "Cửa khẩu Bắc Phong Sinh"],
+            inspectors: ["Bế Tiến Hùng", "Hoàng Anh Dũng", "Nịnh Văn Viết", "Đinh Quang Thái", "Đặng Tuấn Khương", "Vy Quyết Chiến"]
+        };
+
+        const DB_KEY = "dulieu_kiemdich_logs_v3";
+        const CONFIG_KEY = "kiemdich_sys_config_v1";
+
+        const btnCalendar = document.getElementById("btn-calendar");
+        const inputDate = document.getElementById("input-date");
+        const calendarDropdown = document.getElementById("calendar-dropdown");
+        const calMonthYear = document.getElementById("cal-month-year");
+        const calDaysGrid = document.getElementById("cal-days-grid");
+        const calPrev = document.getElementById("cal-prev");
+        const calNext = document.getElementById("cal-next");
+        const calClear = document.getElementById("cal-clear");
+        const calToday = document.getElementById("cal-today");
+        const inputPlateVn = document.getElementById("input-plate-vn");
+        const inputPlateTq = document.getElementById("input-plate-tq");
+        const searchPlateInput = document.getElementById("search-plate-input");
+        const inputBatchTextarea = document.getElementById("input-batch-textarea");
+        const liveParsePreview = document.getElementById("live-parse-preview");
+        const liveParseBadgeContainer = document.getElementById("live-parse-badge-container");
+        const modalList = document.getElementById("modal-list");
+        const tableListTbody = document.getElementById("table-list-tbody");
+        const modalFilterInput = document.getElementById("modal-filter-input");
+        const modalEdit = document.getElementById("modal-edit");
+        const modalAccount = document.getElementById("modal-account");
+        const tramMaySelect = document.getElementById("tram-may-select");
+        const userDisplay = document.getElementById("active-user-display");
+
+        function showCustomWarning(msg) {
+            const t = document.createElement("div");
+            t.className = "fixed top-5 right-5 z-[9999] bg-amber-50 border border-amber-300 rounded-xl p-4 shadow-xl font-bold flex gap-2 animate-bounce";
+            t.innerHTML = `⚠️ <span class="text-sm">${msg}</span>`;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+
+        function formatNumber(num) { 
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); 
+        }
+
+        function updateStats() {
+            const selectedDate = inputDate.value.trim();
+            let totalVn = 0, totalTq = 0, dailyVn = 0, dailyTq = 0;
+            const dailyLogs = [];
+
+            for (let i = 0; i < window.appDB.length; i++) {
+                const row = window.appDB[i];
+                if (row.xe_vietnam) {
+                    totalVn++;
+                    if (row.ngay === selectedDate) dailyVn++;
+                }
+                if (row.xe_trungquoc) {
+                    totalTq++;
+                    if (row.ngay === selectedDate) dailyTq++;
+                }
+                if (row.ngay === selectedDate && dailyLogs.length < 8) {
+                    dailyLogs.push(row); 
+                }
+            }
+
+            document.getElementById("stat-total-vn").textContent = `${formatNumber(totalVn)} XE`;
+            document.getElementById("stat-total-tq").textContent = `${formatNumber(totalTq)} XE`;
+            document.getElementById("stat-total-flow").textContent = `${formatNumber(totalVn + totalTq)} XE`;
+            document.getElementById("badge-daily-count").textContent = `${dailyVn + dailyTq} lượt xe`;
+
+            const feed = document.getElementById("recent-logs-feed");
+            if (dailyLogs.length === 0) {
+                feed.innerHTML = `<div class="h-full flex items-center justify-center text-slate-400 text-sm italic py-10">Chưa có dữ liệu cho ngày hôm nay</div>`;
+            } else {
+                feed.innerHTML = dailyLogs.map(log => {
+                    const tagHtml = log.xe_vietnam 
+                        ? `<span class="bg-red-100 text-red-800 text-xs font-bold px-2 py-0.5 rounded shadow-sm">VN: ${log.xe_vietnam}</span>`
+                        : `<span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-2 py-0.5 rounded shadow-sm">TQ: ${log.xe_trungquoc}</span>`;
+                    const stt = log.ghi_chu === "Được xuất cảnh" ? "🟢" : "🟡";
+                    return `
+                        <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-b-0">
+                            <div class="flex items-center gap-1.5">
+                                ${tagHtml}
+                                <span class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded border border-slate-200">${log.tram_may}</span>
+                                <span class="text-xs" title="${log.ghi_chu}">${stt}</span>
+                            </div>
+                            <span class="text-[11px] text-slate-400 italic">${log.thoi_gian}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        async function initFirebaseAndSync() {
+            loadOfflineData();
+            populateDropdowns();
+            updateStats();
+
+            // Nếu là cấu hình mock không có API key thực tế thì báo ngoại tuyến ngay
+            if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "mock-api-key") {
+                setOfflineUI();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                let userCredential;
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    userCredential = await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    userCredential = await signInAnonymously(auth);
+                }
+                
+                currentUser = userCredential.user;
+                
+                const statusText = document.getElementById("account-status-text");
+                statusText.textContent = "Đã Đồng Bộ Cloud Realtime";
+                statusText.className = "text-emerald-400 font-bold animate-pulse";
+                
+                const netDot = document.getElementById("network-dot");
+                netDot.className = "w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping";
+
+                listenToLogs();
+                listenToConfigs();
+            } catch (err) {
+                console.warn("Chế độ Ngoại tuyến:", err);
+                setOfflineUI();
+            }
+        }
+
+        function setOfflineUI() {
+            const statusText = document.getElementById("account-status-text");
+            statusText.textContent = "Chế độ Ngoại tuyến (Offline Local) - Nhấp để kết nối Cloud";
+            statusText.className = "text-rose-400 font-bold";
+            
+            const netDot = document.getElementById("network-dot");
+            netDot.className = "w-2.5 h-2.5 bg-rose-500 rounded-full";
+        }
+
+        function loadOfflineData() {
+            const savedDb = localStorage.getItem(DB_KEY);
+            if (savedDb) {
+                try { window.appDB = JSON.parse(savedDb); } catch(e) { window.appDB = []; }
+            } else {
+                window.appDB = [
+                    { id: "1", tram_may: "Máy trực Xuất Cảnh", ngay: "02/06/2026", thoi_gian: "14:40:01", xe_vietnam: "", xe_trungquoc: "P85293", cua_khau: "Cửa khẩu Quốc tế Móng Cái", kiem_dich_vien: "Bế Tiến Hùng", ghi_chu: "Được xuất cảnh", timestamp: Date.now() - 360000 },
+                    { id: "2", tram_may: "Máy trực Xuất Cảnh", ngay: "02/06/2026", thoi_gian: "14:39:56", xe_vietnam: "14C12845", xe_trungquoc: "", cua_khau: "Cửa khẩu Quốc tế Móng Cái", kiem_dich_vien: "Bế Tiến Hùng", ghi_chu: "Chưa được xuất cảnh", timestamp: Date.now() - 720000 }
+                ];
+            }
+            const savedCfg = localStorage.getItem(CONFIG_KEY);
+            if (savedCfg) {
+                try { window.appConfig = JSON.parse(savedCfg); } catch(e) {}
+            }
+        }
+
+        function populateDropdowns() {
+            const gateOptionsHtml = window.appConfig.gates.map(g => `<option value="${g}">${g}</option>`).join('');
+            document.getElementById("input-gate").innerHTML = gateOptionsHtml;
+            document.getElementById("edit-gate").innerHTML = gateOptionsHtml;
+
+            const insOptionsHtml = window.appConfig.inspectors.map(i => `<option value="${i}">${i}</option>`).join('');
+            document.getElementById("input-inspector").innerHTML = insOptionsHtml;
+            document.getElementById("edit-inspector").innerHTML = insOptionsHtml;
+            document.getElementById("select-account-user").innerHTML = insOptionsHtml;
+            
+            const activeIns = localStorage.getItem("kiemdich_active_user");
+            if (activeIns && window.appConfig.inspectors.includes(activeIns)) {
+                document.getElementById("input-inspector").value = activeIns;
+                document.getElementById("select-account-user").value = activeIns;
+            }
+        }
+
+        function listenToLogs() {
+            if (!currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'vehicle_logs');
+            
+            onSnapshot(colRef, (snapshot) => {
+                const updatedLogs = [];
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    updatedLogs.push({
+                        id: doc.id, 
+                        tram_may: data.tram_may || "",
+                        ngay: data.ngay || "",
+                        thoi_gian: data.thoi_gian || "",
+                        xe_vietnam: data.xe_vietnam || "",
+                        xe_trungquoc: data.xe_trungquoc || "",
+                        cua_khau: data.cua_khau || "",
+                        kiem_dich_vien: data.kiem_dich_vien || "",
+                        ghi_chu: data.ghi_chu || "",
+                        timestamp: data.timestamp || 0
+                    });
+                });
+                
+                updatedLogs.sort((a, b) => b.timestamp - a.timestamp);
+                window.appDB = updatedLogs;
+                
+                localStorage.setItem(DB_KEY, JSON.stringify(window.appDB));
+                
+                updateStats();
+                if (!modalList.classList.contains("hidden")) {
+                    renderTableData(modalFilterInput.value.trim().toUpperCase());
+                }
+            }, (err) => {
+                console.error("Lỗi đồng bộ Realtime:", err);
+            });
+        }
+
+        function listenToConfigs() {
+            if (!currentUser) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'configs', 'system_config');
+            onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    window.appConfig.gates = data.gates || window.appConfig.gates;
+                    window.appConfig.inspectors = data.inspectors || window.appConfig.inspectors;
+                    populateDropdowns();
+                    localStorage.setItem(CONFIG_KEY, JSON.stringify(window.appConfig));
+                }
+            }, (err) => {
+                console.error("Lỗi đồng bộ cấu hình:", err);
+            });
+        }
+
+        async function uploadLogToFirestore(logItem) {
+            if (!currentUser) {
+                logItem.id = String(Date.now() + Math.random());
+                window.appDB.unshift(logItem);
+                localStorage.setItem(DB_KEY, JSON.stringify(window.appDB));
+                updateStats();
+                return;
+            }
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'vehicle_logs');
+                await addDoc(colRef, logItem);
+            } catch (e) {
+                console.error("Error writing to cloud:", e);
+                showCustomWarning("Có lỗi xảy ra khi đồng bộ lên máy chủ đám mây!");
+            }
+        }
+
+        async function updateLogInFirestore(docId, updatedFields) {
+            if (!currentUser) {
+                const idx = window.appDB.findIndex(x => x.id === docId);
+                if (idx > -1) {
+                    window.appDB[idx] = { ...window.appDB[idx], ...updatedFields };
+                    localStorage.setItem(DB_KEY, JSON.stringify(window.appDB));
+                    updateStats();
+                }
+                return;
+            }
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'vehicle_logs', docId);
+                await updateDoc(docRef, updatedFields);
+            } catch (e) {
+                console.error("Error updating cloud:", e);
+                showCustomWarning("Lỗi khi cập nhật dữ liệu đám mây!");
+            }
+        }
+
+        async function deleteLogInFirestore(docId) {
+            if (!currentUser) {
+                window.appDB = window.appDB.filter(x => x.id !== docId);
+                localStorage.setItem(DB_KEY, JSON.stringify(window.appDB));
+                updateStats();
+                return;
+            }
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'vehicle_logs', docId);
+                await deleteDoc(docRef);
+            } catch (e) {
+                console.error("Error deleting cloud:", e);
+                showCustomWarning("Lỗi khi xóa dữ liệu trên đám mây!");
+            }
+        }
+
+        async function uploadConfigToFirestore() {
+            if (!currentUser) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'configs', 'system_config');
+                await setDoc(docRef, {
+                    gates: window.appConfig.gates,
+                    inspectors: window.appConfig.inspectors
+                });
+            } catch (e) {
+                console.error("Error syncing configs:", e);
+            }
+        }
+
+        let currentCalendarDate = new Date();
+        const monthNamesVietnamese = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+
+        function formatDateString(d) {
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = d.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        function parseDateString(str) {
+            if(!str) return new Date();
+            const parts = str.split('/');
+            if (parts.length === 3) return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+            return new Date();
+        }
+
+        // Điền sẵn ngày hiện tại lúc mở web
+        inputDate.value = formatDateString(new Date());
+
+        function renderCalendarDropdown() {
+            calDaysGrid.innerHTML = "";
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+
+            calMonthYear.textContent = `Tháng ${monthNamesVietnamese[month]} năm ${year}`;
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            let firstDayOfWeek = firstDayOfMonth.getDay(); 
+            firstDayOfWeek = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
+
+            const prevMonthLastDate = new Date(year, month, 0).getDate();
+
+            for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+                const cell = document.createElement("div");
+                cell.className = "text-slate-300 py-1 font-medium select-none text-xs";
+                cell.textContent = prevMonthLastDate - i;
+                calDaysGrid.appendChild(cell);
+            }
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const selectedDateValue = parseDateString(inputDate.value);
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const cell = document.createElement("div");
+                const currentIteratedDate = new Date(year, month, day);
+
+                const isSelected = inputDate.value && 
+                                   selectedDateValue.getDate() === day &&
+                                   selectedDateValue.getMonth() === month &&
+                                   selectedDateValue.getFullYear() === year;
+
+                if (isSelected) {
+                    cell.className = "bg-blue-600 text-white font-bold rounded-md py-1 cursor-pointer hover:bg-blue-700 shadow-sm transition-all-200 text-xs";
+                } else {
+                    cell.className = "text-slate-800 hover:bg-slate-100 rounded-md py-1 cursor-pointer font-semibold transition text-xs";
+                }
+
+                cell.textContent = day;
+                cell.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    inputDate.value = formatDateString(currentIteratedDate);
+                    calendarDropdown.classList.add("hidden");
+                    onDateChanged();
+                });
+
+                calDaysGrid.appendChild(cell);
+            }
+
+            const totalCellsFilled = firstDayOfWeek + daysInMonth;
+            const remainingCells = (7 - (totalCellsFilled % 7)) % 7;
+            for (let day = 1; day <= remainingCells; day++) {
+                const cell = document.createElement("div");
+                cell.className = "text-slate-300 py-1 font-medium select-none text-xs";
+                cell.textContent = day;
+                calDaysGrid.appendChild(cell);
+            }
+        }
+
+        function openCal(e) {
+            e.stopPropagation();
+            calendarDropdown.classList.toggle("hidden");
+            if (!calendarDropdown.classList.contains("hidden")) {
+                currentCalendarDate = parseDateString(inputDate.value);
+                renderCalendarDropdown();
+            }
+        }
+
+        function parsePlateHeuristics(rawPlate) {
+            let clean = rawPlate.trim().toUpperCase().replace(/[-.]/g, '');
+            if (!clean) return null;
+            let isVN = /^\d{2}/.test(clean); 
+            return { original: rawPlate.trim().toUpperCase(), type: isVN ? 'VN' : 'TQ' };
+        }
+
+        function switchInputTab(tabName) {
+            document.getElementById("container-tab-batch").classList.toggle("hidden", tabName !== 'batch');
+            document.getElementById("container-tab-single").classList.toggle("hidden", tabName !== 'single');
+            
+            const bStyle = "text-xs font-bold px-3 py-1.5 rounded-md bg-white text-[#0f766e] shadow-sm transition";
+            const iStyle = "text-xs font-semibold px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-800 transition";
+            
+            document.getElementById("tab-batch").className = tabName === 'batch' ? bStyle : iStyle;
+            document.getElementById("tab-single").className = tabName === 'single' ? bStyle : iStyle;
+        }
+
+        function getActiveMachine() {
+            const sel = document.getElementById("tram-may-select");
+            if (sel.selectedIndex === -1) return "Máy trực Xuất Cảnh";
+            return sel.options[sel.selectedIndex].text; 
+        }
+
+        function getTimeString(d) {
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        }
+
+        async function saveSingleData() {
+            const xeVn = inputPlateVn.value.trim();
+            const xeTq = inputPlateTq.value.trim();
+            const ngay = inputDate.value.trim();
+            
+            if (!ngay) return showCustomWarning("Vui lòng chọn ngày trực hành chính!");
+            if (!xeVn && !xeTq) return showCustomWarning("Vui lòng điền tối thiểu 1 biển kiểm soát!");
+
+            const newLog = {
+                tram_may: getActiveMachine(),
+                ngay: ngay,
+                thoi_gian: getTimeString(new Date()),
+                xe_vietnam: xeVn.toUpperCase(),
+                xe_trungquoc: xeTq.toUpperCase(),
+                cua_khau: document.getElementById("input-gate").value,
+                kiem_dich_vien: document.getElementById("input-inspector").value,
+                ghi_chu: document.getElementById("input-exit-status-single").value,
+                timestamp: Date.now()
+            };
+
+            // Nếu người dùng đang nhập ở ô Trung Quốc (xeTq) và bỏ trống xeVn -> Giữ nguyên con trỏ chuột ở ô Trung Quốc
+            const keepFocusTq = (xeTq !== "" && xeVn === "");
+
+            inputPlateVn.value = ""; 
+            inputPlateTq.value = "";
+
+            if (keepFocusTq) {
+                inputPlateTq.focus();
+            } else {
+                inputPlateVn.focus();
+            }
+
+            await uploadLogToFirestore(newLog);
+            showSubmitNotification(`✓ Đã lưu phương tiện đơn lẻ thành công!`);
+        }
+
+        async function saveBatchData() {
+            const rawText = inputBatchTextarea.value.trim();
+            const ngay = inputDate.value.trim();
+            
+            if (!ngay) return showCustomWarning("Vui lòng chọn ngày trước khi lưu!");
+            if (!rawText) return showCustomWarning("Danh sách nhập hàng loạt đang để trống!");
+
+            const lines = rawText.split("\n").map(l => l.trim()).filter(l => l !== "");
+            const now = Date.now();
+            let addedCount = 0;
+
+            const c_gate = document.getElementById("input-gate").value;
+            const c_ins = document.getElementById("input-inspector").value;
+            const c_stt = document.getElementById("input-exit-status-batch").value;
+            const c_mac = getActiveMachine();
+
+            for (let i = 0; i < lines.length; i++) {
+                const parsed = parsePlateHeuristics(lines[i]);
+                if (!parsed) continue;
+                
+                const newLog = {
+                    tram_may: c_mac,
+                    ngay: ngay,
+                    thoi_gian: getTimeString(new Date(now + i * 1000)),
+                    xe_vietnam: parsed.type === 'VN' ? parsed.original : "",
+                    xe_trungquoc: parsed.type === 'TQ' ? parsed.original : "",
+                    cua_khau: c_gate,
+                    kiem_dich_vien: c_ins,
+                    ghi_chu: c_stt,
+                    timestamp: now + i * 1000
+                };
+                
+                await uploadLogToFirestore(newLog);
+                addedCount++;
+            }
+
+            inputBatchTextarea.value = "";
+            liveParsePreview.classList.add("hidden");
+            showSubmitNotification(`✓ Đã đồng bộ thành công ${addedCount} phương tiện lên cơ sở dữ liệu!`);
+        }
+
+        function showSubmitNotification(msg) {
+            const c = document.getElementById("search-result-container");
+            c.innerHTML = `<div class="bg-teal-50 border border-teal-200 text-[#0f766e] text-sm font-semibold rounded-lg p-3 text-center shadow-sm animate-pulse">${msg}</div>`;
+            setTimeout(() => { if(c.innerHTML.includes("✓")) c.innerHTML = ""; }, 3000);
+        }
+
+        function onDateChanged() {
+            updateStats();
+            document.getElementById("search-result-container").innerHTML = "";
+            document.getElementById("search-plate-input").value = "";
+        }
+
+        function triggerSearchPlate() {
+            const keyword = searchPlateInput.value.trim().toUpperCase();
+            const container = document.getElementById("search-result-container");
+            if (!keyword) { container.innerHTML = ""; return; }
+
+            let matchedRow = null;
+            for (let i = 0; i < window.appDB.length; i++) {
+                const row = window.appDB[i];
+                if ((row.xe_vietnam && row.xe_vietnam.includes(keyword)) || 
+                    (row.xe_trungquoc && row.xe_trungquoc.includes(keyword))) {
+                    matchedRow = row; 
+                    break;
+                }
+            }
+
+            if (matchedRow) {
+                const isAllowed = matchedRow.ghi_chu === "Được xuất cảnh";
+                const sttColor = isAllowed ? "text-emerald-600" : "text-amber-600";
+                container.innerHTML = `
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3 shadow-sm animate-fade-in">
+                        <div class="flex justify-between items-center border-b border-amber-100 pb-2">
+                            <span class="bg-amber-100 text-[#b45309] font-bold text-xs px-2.5 py-0.5 rounded">⚠️ TRÙNG LẶP / ĐẠT LƯU TRỮ</span>
+                            <span class="text-slate-500 italic text-xs font-semibold">Bản ghi #${matchedRow.id}</span>
+                        </div>
+                        <div class="text-sm font-semibold text-slate-800 space-y-1">
+                            <div>Biển số VN: <span class="font-bold ml-2 text-red-600">${matchedRow.xe_vietnam || "—"}</span></div>
+                            <div>Biển số TQ: <span class="font-bold ml-2 text-blue-600">${matchedRow.xe_trungquoc || "—"}</span></div>
+                            <div class="text-xs text-slate-500 mt-2">Thông quan: <span class="font-extrabold ${sttColor}">${matchedRow.ghi_chu || "Chưa rõ"}</span></div>
+                            <div class="text-xs text-slate-500">Người trực: ${matchedRow.kiem_dich_vien} | Trạm: ${matchedRow.tram_may} | Ngày: ${matchedRow.ngay}</div>
+                        </div>
+                        <button class="w-full bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-2 rounded-lg text-xs transition-all-200"
+                                onclick="openTableAndHighlight('${keyword}')">XEM CHI TIẾT TRÊN CƠ SỞ DỮ LIỆU CHUNG ➔</button>
+                    </div>`;
+            } else {
+                container.innerHTML = `<div class="bg-red-50 text-red-800 text-sm font-semibold rounded-xl p-4 text-center border border-red-100 shadow-inner">❌ Phương tiện này chưa được ghi nhận trên hệ thống. Bạn có thể cho phép nhập mới.</div>`;
+            }
+        }
+
+        async function changeExitStatusInline(id, value) {
+            await updateLogInFirestore(id, { ghi_chu: value });
+            showCustomWarning(`Đã đổi trạng thái thông quan dòng #${id} thành: ${value}`);
+        }
+
+        function renderTableData(filterKw = "") {
+            const fragment = document.createDocumentFragment();
+            let count = 0;
+
+            for (let i = 0; i < window.appDB.length; i++) {
+                const row = window.appDB[i];
+                if (filterKw && 
+                    (!row.xe_vietnam || !row.xe_vietnam.includes(filterKw)) && 
+                    (!row.xe_trungquoc || !row.xe_trungquoc.includes(filterKw))) {
+                    continue;
+                }
+                
+                count++;
+                if (count > 1000) break; 
+
+                const tr = document.createElement("tr");
+                tr.className = filterKw ? "bg-yellow-50 hover:bg-yellow-100 border-b transition-colors" : "hover:bg-slate-50 border-b transition-colors";
+
+                const isAllowed = row.ghi_chu === "Được xuất cảnh";
+                const selClass = isAllowed ? "bg-emerald-50 text-emerald-700 border-emerald-300 font-bold" : "bg-amber-50 text-amber-700 border-amber-300 font-bold";
+
+                tr.innerHTML = `
+                    <td class="px-4 py-3"><span class="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded font-bold whitespace-nowrap">${row.tram_may}</span></td>
+                    <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-600">${row.ngay}</td>
+                    <td class="px-4 py-3 text-slate-500 text-xs">${row.thoi_gian}</td>
+                    <td class="px-4 py-3 font-bold text-red-600 tracking-wide">${row.xe_vietnam || '—'}</td>
+                    <td class="px-4 py-3 font-bold text-blue-600 tracking-wide">${row.xe_trungquoc || '—'}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500 font-semibold">${row.cua_khau}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${row.kiem_dich_vien}</td>
+                    <td class="px-4 py-3">
+                        <select data-id="${row.id}" class="exit-status-select border rounded-lg px-2.5 py-1 text-xs outline-none cursor-pointer ${selClass}">
+                            <option value="Được xuất cảnh" ${isAllowed ? 'selected' : ''}>🟢 Được xuất cảnh</option>
+                            <option value="Chưa được xuất cảnh" ${!isAllowed ? 'selected' : ''}>🟡 Chưa xuất cảnh</option>
+                        </select>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <button class="btn-edit-rec text-blue-500 hover:scale-125 transition duration-100 text-sm">✏️</button>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <button class="btn-delete-rec text-red-500 hover:scale-125 transition duration-100 text-sm">🗑️</button>
+                    </td>
+                `;
+
+                // Setup listener nội tại để thay thế gán onclick dạng chuỗi, tránh lỗi xung đột phạm vi ES Module
+                const sel = tr.querySelector(".exit-status-select");
+                sel.addEventListener("change", (e) => changeExitStatusInline(row.id, e.target.value));
+
+                const btnEdit = tr.querySelector(".btn-edit-rec");
+                btnEdit.addEventListener("click", () => openEditRecordModal(row.id));
+
+                const btnDel = tr.querySelector(".btn-delete-rec");
+                btnDel.addEventListener("click", () => promptDeleteRecord(row.id));
+
+                fragment.appendChild(tr);
+            }
+            
+            tableListTbody.innerHTML = "";
+            if (count === 0) {
+                tableListTbody.innerHTML = `<tr><td colspan="10" class="text-center text-slate-400 py-12 italic">Không tìm thấy phương tiện nào tương ứng với từ khóa tìm kiếm.</td></tr>`;
+            } else {
+                tableListTbody.appendChild(fragment);
+            }
+        }
+
+        function openTableAndHighlight(keyword) {
+            modalFilterInput.value = keyword;
+            renderTableData(keyword);
+            modalList.classList.remove("hidden");
+        }
+
+        function openEditRecordModal(id) {
+            const r = window.appDB.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById("edit-id").value = r.id;
+            document.getElementById("edit-date").value = r.ngay;
+            document.getElementById("edit-time").value = r.thoi_gian;
+            document.getElementById("edit-plate-vn").value = r.xe_vietnam || "";
+            document.getElementById("edit-plate-tq").value = r.xe_trungquoc || "";
+            document.getElementById("edit-gate").value = r.cua_khau;
+            document.getElementById("edit-inspector").value = r.kiem_dich_vien;
+            document.getElementById("edit-note").value = r.ghi_chu || "Được xuất cảnh";
+            modalEdit.classList.remove("hidden");
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, msg, onConfirm) {
+            document.getElementById("confirm-title").innerHTML = title;
+            document.getElementById("confirm-msg").innerHTML = msg;
+            confirmCallback = onConfirm;
+            document.getElementById("modal-confirm").classList.remove("hidden");
+        }
+
+        function promptDeleteRecord(id) {
+            const r = window.appDB.find(x => x.id === id);
+            if(!r) return;
+            const detailStr = r.xe_vietnam ? `Xe VN: <b class="text-red-600">${r.xe_vietnam}</b>` : `Xe TQ: <b class="text-blue-600">${r.xe_trungquoc}</b>`;
+            showConfirm("⚠️ Xóa 1 bản ghi khỏi Cloud", `Hành động này sẽ xóa dữ liệu phương tiện sau khỏi cơ sở dữ liệu thời gian thực:<br>${detailStr}<br>Bạn có chắc chắn muốn tiếp tục?`, async () => {
+                await deleteLogInFirestore(id);
+                renderTableData(modalFilterInput.value);
+                updateStats();
+            });
+        }
+
+        function openAdminModal() {
+            document.getElementById("admin-gates").value = window.appConfig.gates.join("\n");
+            document.getElementById("admin-inspectors").value = window.appConfig.inspectors.join("\n");
+            switchAdminTab('config');
+            document.getElementById("modal-admin").classList.remove("hidden");
+        }
+        
+        function closeAdminModal() { 
+            document.getElementById("modal-admin").classList.add("hidden"); 
+        }
+
+        function switchAdminTab(tab) {
+            document.getElementById("admin-section-config").classList.toggle("hidden", tab !== 'config');
+            document.getElementById("admin-section-data").classList.toggle("hidden", tab !== 'data');
+            
+            const activeClass = "flex-1 py-3 text-sm font-bold text-amber-700 bg-white border-b-2 border-amber-500 text-center cursor-pointer";
+            const normalClass = "flex-1 py-3 text-sm font-semibold text-slate-500 hover:text-slate-700 bg-slate-100 text-center cursor-pointer";
+            document.getElementById("tab-admin-config").className = tab === 'config' ? activeClass : normalClass;
+            document.getElementById("tab-admin-data").className = tab === 'data' ? activeClass : normalClass;
+        }
+
+        async function saveAdminConfig() {
+            const gText = document.getElementById("admin-gates").value;
+            const iText = document.getElementById("admin-inspectors").value;
+            
+            window.appConfig.gates = gText.split('\n').map(x => x.trim()).filter(x => x);
+            window.appConfig.inspectors = iText.split('\n').map(x => x.trim()).filter(x => x);
+            
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(window.appConfig));
+            populateDropdowns();
+            await uploadConfigToFirestore();
+            closeAdminModal();
+            showCustomWarning("Đã cập nhật & đồng bộ hóa cấu hình hệ thống thành công!");
+        }
+
+        function promptClearAllData() {
+            showConfirm("🚨 CẢNH BÁO NGUY HIỂM", "Hành động này sẽ <b class='text-red-600'>XÓA TOÀN BỘ CƠ SỞ DỮ LIỆU PHƯƠNG TIỆN TRÊN CLOUD</b>.<br>Hành động này không thể hoàn tác. Bạn đã chắc chắn muốn reset?", async () => {
+                for (const row of window.appDB) {
+                    await deleteLogInFirestore(row.id);
+                }
+                closeAdminModal();
+                showCustomWarning("Hệ thống đã dọn sạch toàn bộ dữ liệu phương tiện đám mây!");
+            });
+        }
+
+        function openCloudConfigModal() {
+            document.getElementById("cloud-app-id").value = localStorage.getItem("custom_cloud_app_id") || "";
+            document.getElementById("cloud-firebase-json").value = localStorage.getItem("custom_cloud_firebase_config") || "";
+            document.getElementById("modal-cloud-config").classList.remove("hidden");
+        }
+
+        function closeCloudConfigModal() {
+            document.getElementById("modal-cloud-config").classList.add("hidden");
+        }
+
+        function saveCloudConfig() {
+            const userAppId = document.getElementById("cloud-app-id").value.trim();
+            const userJson = document.getElementById("cloud-firebase-json").value.trim();
+
+            if (!userAppId || !userJson) {
+                showCustomWarning("Vui lòng điền đầy đủ Mã ứng dụng và tệp cấu hình JSON!");
+                return;
+            }
+
+            try {
+                // Kiểm tra cú pháp JSON của người dùng xem có hợp lệ không
+                JSON.parse(userJson);
+                
+                localStorage.setItem("custom_cloud_app_id", userAppId);
+                localStorage.setItem("custom_cloud_firebase_config", userJson);
+                
+                closeCloudConfigModal();
+                showCustomWarning("Đã áp dụng cấu hình máy chủ mới. Trang đang tự tải lại...");
+                setTimeout(() => location.reload(), 1500);
+            } catch (err) {
+                showCustomWarning("Tệp cấu hình Firebase JSON không đúng định dạng. Vui lòng kiểm tra lại!");
+            }
+        }
+
+        function clearCloudConfig() {
+            localStorage.removeItem("custom_cloud_app_id");
+            localStorage.removeItem("custom_cloud_firebase_config");
+            closeCloudConfigModal();
+            showCustomWarning("Đã xóa cấu hình riêng. Đang khôi phục cài đặt mặc định của hệ thống...");
+            setTimeout(() => location.reload(), 1500);
+        }
+
+        function checkAccount() {
+            const savedU = localStorage.getItem("kiemdich_active_user");
+            const savedM = localStorage.getItem("kiemdich_active_machine");
+            if (savedU && savedM) {
+                userDisplay.textContent = `KDV. ${savedU}`;
+                tramMaySelect.value = savedM;
+                document.getElementById("input-inspector").value = savedU;
+            } else {
+                modalAccount.classList.remove("hidden");
+            }
+        }
+
+        function switchUser() { 
+            modalAccount.classList.remove("hidden"); 
+        }
+        
+        function onTramMayChange() {
+            localStorage.setItem("kiemdich_active_machine", tramMaySelect.value);
+        }
+
+        function saveAccountSetup() {
+            const usr = document.getElementById("select-account-user").value;
+            const mac = document.getElementById("setup-machine").value;
+            localStorage.setItem("kiemdich_active_user", usr);
+            localStorage.setItem("kiemdich_active_machine", mac);
+            
+            document.getElementById("input-inspector").value = usr;
+            userDisplay.textContent = `KDV. ${usr}`;
+            tramMaySelect.value = mac;
+            modalAccount.classList.add("hidden");
+            
+            updateStats();
+            showCustomWarning(`Chào mừng ${usr} bắt đầu ca trực!`);
+        }
+
+        btnCalendar.addEventListener("click", openCal);
+        inputDate.addEventListener("click", openCal);
+        
+        document.addEventListener("click", (e) => {
+            if (!calendarDropdown.contains(e.target) && e.target !== btnCalendar && e.target !== inputDate) {
+                calendarDropdown.classList.add("hidden");
+            }
+        });
+
+        calPrev.addEventListener("click", (e) => {
+            e.stopPropagation();
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+            renderCalendarDropdown();
+        });
+
+        calNext.addEventListener("click", (e) => {
+            e.stopPropagation();
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+            renderCalendarDropdown();
+        });
+
+        calToday.addEventListener("click", (e) => {
+            e.stopPropagation();
+            inputDate.value = formatDateString(new Date());
+            calendarDropdown.classList.add("hidden");
+            onDateChanged();
+        });
+
+        calClear.addEventListener("click", (e) => {
+            e.stopPropagation();
+            inputDate.value = "";
+            calendarDropdown.classList.add("hidden");
+            onDateChanged();
+        });
+
+        [inputPlateVn, inputPlateTq, searchPlateInput].forEach(inp => {
+            inp.addEventListener("input", () => inp.value = inp.value.toUpperCase());
+        });
+
+        inputBatchTextarea.addEventListener("input", () => {
+            const lines = inputBatchTextarea.value.split("\n").map(l => l.trim()).filter(l => l !== "");
+            if (lines.length === 0) {
+                liveParsePreview.classList.add("hidden");
+                return;
+            }
+            liveParsePreview.classList.remove("hidden");
+            liveParseBadgeContainer.innerHTML = "";
+
+            lines.slice(0, 15).forEach(line => {
+                const parsed = parsePlateHeuristics(line);
+                if (!parsed) return;
+                const badge = document.createElement("div");
+                if (parsed.type === 'VN') {
+                    badge.className = "bg-red-50 text-red-800 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-lg";
+                    badge.innerHTML = `🇻🇳 VN: ${parsed.original}`;
+                } else {
+                    badge.className = "bg-yellow-50 text-yellow-800 border border-yellow-200 text-xs font-bold px-2.5 py-1 rounded-lg";
+                    badge.innerHTML = `🇨🇳 TQ: ${parsed.original}`;
+                }
+                liveParseBadgeContainer.appendChild(badge);
+            });
+            if (lines.length > 15) {
+                liveParseBadgeContainer.innerHTML += `<div class="text-xs text-slate-400 self-center font-medium">+${lines.length - 15} xe khác...</div>`;
+            }
+        });
+
+        document.getElementById("btn-submit-single").addEventListener("click", saveSingleData);
+        inputPlateVn.addEventListener("keypress", (e) => { if (e.key === "Enter") saveSingleData(); });
+        inputPlateTq.addEventListener("keypress", (e) => { if (e.key === "Enter") saveSingleData(); });
+        document.getElementById("btn-submit-batch").addEventListener("click", saveBatchData);
+
+        let searchTimeout;
+        searchPlateInput.addEventListener("input", () => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(triggerSearchPlate, 300);
+        });
+        document.getElementById("btn-search-trigger").addEventListener("click", triggerSearchPlate);
+
+        document.getElementById("btn-open-list").addEventListener("click", () => {
+            modalFilterInput.value = "";
+            renderTableData();
+            modalList.classList.remove("hidden");
+        });
+        document.getElementById("btn-close-modal-list").addEventListener("click", () => modalList.classList.add("hidden"));
+        document.getElementById("btn-close-modal-list-bottom").addEventListener("click", () => modalList.classList.add("hidden"));
+
+        let filterTimeout;
+        modalFilterInput.addEventListener("input", () => {
+            clearTimeout(filterTimeout);
+            filterTimeout = setTimeout(() => renderTableData(modalFilterInput.value.trim().toUpperCase()), 200);
+        });
+
+        document.getElementById("btn-close-modal-edit").addEventListener("click", () => modalEdit.classList.add("hidden"));
+
+        document.getElementById("form-edit").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("edit-id").value;
+            const updated = {
+                ngay: document.getElementById("edit-date").value.trim(),
+                thoi_gian: document.getElementById("edit-time").value.trim(),
+                xe_vietnam: document.getElementById("edit-plate-vn").value.trim().toUpperCase(),
+                xe_trungquoc: document.getElementById("edit-plate-tq").value.trim().toUpperCase(),
+                cua_khau: document.getElementById("edit-gate").value,
+                kiem_dich_vien: document.getElementById("edit-inspector").value,
+                ghi_chu: document.getElementById("edit-note").value
+            };
+            
+            await updateLogInFirestore(id, updated);
+            modalEdit.classList.add("hidden");
+            renderTableData(modalFilterInput.value);
+            updateStats();
+            showCustomWarning("Đã cập nhật bản ghi thành công!");
+        });
+
+        document.getElementById("confirm-btn-cancel").addEventListener("click", () => document.getElementById("modal-confirm").classList.add("hidden"));
+        document.getElementById("confirm-btn-ok").addEventListener("click", () => {
+            if (confirmCallback) confirmCallback();
+            document.getElementById("modal-confirm").classList.add("hidden");
+        });
+
+        // Ánh xạ tất cả hàm ra ngoài phạm vi toàn cục để tương thích tuyệt đối với liên kết HTML
+        window.switchUser = switchUser;
+        window.onTramMayChange = onTramMayChange;
+        window.openAdminModal = openAdminModal;
+        window.closeAdminModal = closeAdminModal;
+        window.switchInputTab = switchInputTab;
+        window.saveAccountSetup = saveAccountSetup;
+        window.switchAdminTab = switchAdminTab;
+        window.saveAdminConfig = saveAdminConfig;
+        window.promptClearAllData = promptClearAllData;
+        window.changeExitStatusInline = changeExitStatusInline;
+        window.openEditRecordModal = openEditRecordModal;
+        window.promptDeleteRecord = promptDeleteRecord;
+        window.openTableAndHighlight = openTableAndHighlight;
+        window.renderTableData = renderTableData;
+        window.showConfirm = showConfirm;
+        window.showCustomWarning = showCustomWarning;
+        window.updateStats = updateStats;
+        window.onDateChanged = onDateChanged;
+        window.openCloudConfigModal = openCloudConfigModal;
+        window.closeCloudConfigModal = closeCloudConfigModal;
+        window.saveCloudConfig = saveCloudConfig;
+        window.clearCloudConfig = clearCloudConfig;
+
+        // Khởi động phiên làm việc & quét tài khoản
+        checkAccount();
+        initFirebaseAndSync();
+    </script>
+</body>
+</html>
